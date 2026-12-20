@@ -47,6 +47,46 @@ button,input,select{font:inherit}button{cursor:pointer}
 .hidden{display:none!important}
 @media(max-width:850px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-icon{font-size:55px}}
 @media(max-width:520px){.wrap{padding:18px 13px 40px}.nav{padding:11px 14px}.navnote{display:none}.hero{padding:23px 19px;border-radius:17px}.hero-icon{display:none}.tools{gap:9px}.tool{padding:13px;min-height:128px}.workspace{padding:17px 13px}.drop{padding:22px 10px}.controls .btn{width:100%}.result{align-items:stretch;flex-direction:column}.result .btn{width:100%}}
+.editor-tool {
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 16px;
+    padding: 18px;
+    text-align: right;
+    transition: .18s;
+    min-height: 138px;
+    cursor: pointer;
+}
+
+.editor-tool:hover {
+    border-color: #fca5a5;
+    box-shadow: 0 8px 24px #7f1d1d12;
+    transform: translateY(-2px);
+}
+
+.editor-tool .ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #fff1f1;
+    color: #b91c1c;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    margin-bottom: 12px;
+}
+
+.editor-tool b {
+    display: block;
+    font-size: 15px;
+}
+
+.editor-tool small {
+    display: block;
+    color: #737373;
+    margin-top: 5px;
+    line-height: 1.6;
+}
 </style>
 </head>
 <body>
@@ -66,14 +106,14 @@ button,input,select{font:inherit}button{cursor:pointer}
   <b>PDF إلى JPG / PNG</b>
   <small>تحويل جميع الصفحات إلى صور</small>
 </button>
-<div class="tool-card">
+<button class="tool-card">
     <div class="tool-icon">📝</div>
     <h3>PDF Editor</h3>
     <p>تحرير وتصميم ملفات PDF</p>
     <a href="editor.html" class="tool-btn">
         فتح المحرر
     </a>
-</div>
+</button>
 
 <button class="tool" data-tool="pdftxt">
   <span class="ico">T</span>
