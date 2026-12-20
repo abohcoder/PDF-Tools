@@ -1,0 +1,585 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Tools | PDF Editor</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f1f3f7;color:#202b3c;
+ font-family:Arial,Tahoma,sans-serif
+}
+header{
+ background:#17243a;color:white;padding:15px 22px;
+ display:flex;justify-content:space-between;align-items:center;
+ flex-wrap:wrap;gap:12px
+}
+header h2{margin:0;font-size:20px}
+button,.upload{
+ border:0;padding:10px 14px;border-radius:7px;
+ cursor:pointer;font-weight:bold;font-size:13px;
+ background:#e8edf5;color:#24334a
+}
+button:hover,.upload:hover{opacity:.85}
+.primary{background:#2878e8;color:white}
+.success{background:#159b70;color:white}
+.danger{background:#e64d59;color:white}
+.layout{
+ display:grid;grid-template-columns:230px 1fr;
+ min-height:calc(100vh - 65px)
+}
+.sidebar{
+ background:white;padding:18px;border-left:1px solid #e2e6ed
+}
+.sidebar h3{font-size:15px;margin:5px 0 15px}
+.group{
+ border-bottom:1px solid #e8ebf0;padding-bottom:15px;
+ margin-bottom:15px
+}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools button{min-height:42px}
+.control{margin:10px 0}
+.control label{display:block;font-size:12px;margin-bottom:6px}
+input,select{
+ width:100%;padding:9px;border:1px solid #dce1e9;
+ border-radius:6px;background:white
+}
+input[type=color]{height:38px;padding:3px}
+input[type=checkbox]{width:auto}
+.workspace{padding:18px;overflow:auto}
+.topbar{
+ display:flex;justify-content:center;align-items:center;
+ gap:9px;flex-wrap:wrap;background:white;
+ padding:12px;border-radius:10px;margin-bottom:18px
+}
+.canvas-area{
+ display:flex;justify-content:center;align-items:flex-start;
+ min-height:500px;padding:20px;background:#dfe4ec;
+ border-radius:10px;overflow:auto
+}
+.canvas-wrap{
+ background:white;box-shadow:0 3px 18px #0002;
+ max-width:100%;height:auto
+}
+.canvas-wrap canvas{display:block;max-width:100%}
+.status{text-align:center;color:#637087;font-size:13px;margin-top:12px}
+#empty{
+ text-align:center;padding:100px 15px;color:#65748b;
+ background:white;border-radius:10px
+}
+#empty h2{color:#26364e}
+.page-info{font-weight:bold;font-size:13px}
+@media(max-width:750px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{border-left:0;border-bottom:1px solid #ddd}
+ .tools{grid-template-columns:repeat(3,1fr)}
+ .workspace{padding:9px}
+ .canvas-area{padding:8px}
+ header{padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h2>PDF Tools | Editor</h2>
+ <div>
+    <a href="index.html" style="
+color:white;
+text-decoration:none;
+background:#34445e;
+padding:10px 15px;
+border-radius:7px;">
+العودة إلى الخدمات
+</a>
+  <button class="primary" onclick="document.getElementById('pdfFile').click()">فتح PDF</button>
+  <button class="success" onclick="exportPDF()">تصدير PDF</button>
+  <input id="pdfFile" type="file" accept="application/pdf" hidden>
+ </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+
+ <div class="group">
+  <h3>أدوات التحرير</h3>
+  <div class="tools">
+   <button onclick="addText()">＋ نص</button>
+   <button onclick="addRect()">□ مربع</button>
+   <button onclick="addCircle()">○ دائرة</button>
+   <button onclick="addLine()">／ خط</button>
+   <button onclick="addTriangle()">△ مثلث</button>
+   <button onclick="deleteObject()" class="danger">حذف</button>
+  </div>
+ </div>
+
+ <div class="group">
+  <h3>إضافة صورة</h3>
+  <button style="width:100%" onclick="document.getElementById('imageFile').click()">اختيار صورة</button>
+  <input id="imageFile" type="file" accept="image/*" hidden>
+ </div>
+
+ <div class="group">
+  <h3>تنسيق النص والعناصر</h3>
+
+  <div class="control">
+   <label>نوع الخط</label>
+   <select id="fontFamily" onchange="formatText('fontFamily',this.value)">
+    <option value="Arial">Arial</option>
+    <option value="Tahoma">Tahoma</option>
+    <option value="Times New Roman">Times New Roman</option>
+    <option value="Georgia">Georgia</option>
+    <option value="Courier New">Courier New</option>
+   </select>
+  </div>
+
+  <div class="control">
+   <label>حجم الخط</label>
+   <input type="number" id="fontSize" min="6" max="150" value="24"
+   onchange="formatText('fontSize',Number(this.value))">
+  </div>
+
+  <div class="control">
+   <label>لون النص أو العنصر</label>
+   <input type="color" id="color" value="#202b3c"
+   onchange="changeColor(this.value)">
+  </div>
+
+  <div class="tools">
+   <button onclick="formatText('fontWeight','bold')"><b>B</b></button>
+   <button onclick="toggleItalic()"> <i>I</i> </button>
+   <button onclick="toggleUnderline()"><u>U</u></button>
+   <button onclick="formatText('textAlign','center')">توسيط</button>
+  </div>
+ </div>
+
+ <div class="group">
+  <h3>التحكم</h3>
+  <div class="tools">
+   <button onclick="undo()">↶ تراجع</button>
+   <button onclick="redo()">↷ إعادة</button>
+   <button onclick="bringFront()">للأمام</button>
+   <button onclick="sendBack()">للخلف</button>
+  </div>
+ </div>
+
+</aside>
+
+<main class="workspace">
+
+ <div class="topbar">
+  <button onclick="previousPage()">السابق</button>
+  <span class="page-info" id="pageInfo">0 / 0</span>
+  <button onclick="nextPage()">التالي</button>
+  <button onclick="zoom(1.1)">تكبير +</button>
+  <button onclick="zoom(.9)">تصغير −</button>
+ </div>
+
+ <div id="empty">
+  <h2>مرحباً بك في PDF Editor</h2>
+  <p>افتح ملف PDF للبدء في التحرير والتصميم.</p>
+  <button class="primary" onclick="document.getElementById('pdfFile').click()">اختيار ملف PDF</button>
+ </div>
+
+ <div class="canvas-area" id="canvasArea" hidden>
+  <div class="canvas-wrap">
+   <canvas id="editorCanvas"></canvas>
+  </div>
+ </div>
+
+ <div class="status" id="status">جاهز للعمل</div>
+
+</main>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let pdfDoc=null;
+let currentPage=1;
+let pageCount=0;
+let zoomLevel=1;
+let pageStates={};
+let basePages={};
+let canvas=new fabric.Canvas('editorCanvas',{
+ preserveObjectStacking:true,
+ selection:true
+});
+let history=[];
+let historyIndex=-1;
+let restoring=false;
+
+const $=id=>document.getElementById(id);
+
+function status(msg){$('status').textContent=msg}
+
+function saveHistory(){
+ if(restoring)return;
+ history=history.slice(0,historyIndex+1);
+ history.push(JSON.stringify(canvas.toJSON()));
+ if(history.length>30)history.shift();
+ historyIndex=history.length-1;
+}
+
+function undo(){
+ if(historyIndex<=0)return;
+ historyIndex--;
+ restoreHistory();
+}
+function redo(){
+ if(historyIndex>=history.length-1)return;
+ historyIndex++;
+ restoreHistory();
+}
+function restoreHistory(){
+ restoring=true;
+ canvas.loadFromJSON(history[historyIndex],()=>{
+  canvas.renderAll();
+  restoring=false;
+  savePageState();
+ });
+}
+
+function savePageState(){
+ if(pdfDoc && !restoring){
+  pageStates[currentPage]=canvas.getObjects().map(o=>o.toObject());
+ }
+}
+
+canvas.on('object:added',savePageState);
+canvas.on('object:modified',()=>{
+ savePageState();saveHistory();
+});
+canvas.on('object:removed',savePageState);
+
+canvas.on('selection:created',updateControls);
+canvas.on('selection:updated',updateControls);
+canvas.on('text:changed',()=>{
+ savePageState();
+ saveHistory();
+});
+
+function updateControls(){
+ const o=canvas.getActiveObject();
+ if(!o)return;
+ if(o.fontFamily)$('fontFamily').value=o.fontFamily;
+ if(o.fontSize)$('fontSize').value=o.fontSize;
+}
+
+async function openPDF(file){
+ if(!file || file.type!=='application/pdf'){
+  alert('يرجى اختيار ملف PDF صحيح');
+  return;
+ }
+ try{
+  status('جارٍ تحميل الملف...');
+  const buffer=await file.arrayBuffer();
+  pdfDoc=await pdfjsLib.getDocument({data:buffer}).promise;
+  pageCount=pdfDoc.numPages;
+  currentPage=1;
+  pageStates={};
+  basePages={};
+  history=[];
+  historyIndex=-1;
+  $('empty').hidden=true;
+  $('canvasArea').hidden=false;
+  await renderPage(1);
+  status('تم فتح الملف بنجاح');
+ }catch(e){
+  console.error(e);
+  status('تعذر فتح الملف');
+  alert('حدث خطأ أثناء فتح ملف PDF');
+ }
+}
+
+$('pdfFile').addEventListener('change',e=>{
+ openPDF(e.target.files[0]);
+ e.target.value='';
+});
+
+async function renderBase(pageNumber){
+ if(basePages[pageNumber])return basePages[pageNumber];
+ const page=await pdfDoc.getPage(pageNumber);
+ const original=page.getViewport({scale:1});
+ const scale=1000/original.width;
+ const viewport=page.getViewport({scale});
+ const temp=document.createElement('canvas');
+ temp.width=Math.ceil(viewport.width);
+ temp.height=Math.ceil(viewport.height);
+ await page.render({
+  canvasContext:temp.getContext('2d'),
+  viewport
+ }).promise;
+ basePages[pageNumber]={
+  data:temp.toDataURL('image/png'),
+  width:temp.width,
+  height:temp.height
+ };
+ return basePages[pageNumber];
+}
+
+async function renderPage(n){
+ if(!pdfDoc || n<1 || n>pageCount)return;
+
+ savePageState();
+ currentPage=n;
+
+ const base=await renderBase(n);
+ restoring=true;
+
+ canvas.clear();
+ canvas.setDimensions({
+  width:base.width,
+  height:base.height
+ });
+
+ await new Promise(resolve=>{
+  fabric.Image.fromURL(base.data,img=>{
+   canvas.setBackgroundImage(img,()=>{
+    canvas.renderAll();
+    resolve();
+   },{
+    scaleX:base.width/img.width,
+    scaleY:base.height/img.height
+   });
+  });
+ });
+
+ const objects=pageStates[n]||[];
+
+ if(objects.length){
+  await new Promise(resolve=>{
+   fabric.util.enlivenObjects(objects,loaded=>{
+    loaded.forEach(o=>canvas.add(o));
+    canvas.renderAll();
+    resolve();
+   });
+  });
+ }
+
+ restoring=false;
+
+ canvas.setZoom(zoomLevel);
+ canvas.setDimensions({
+  width:base.width*zoomLevel,
+  height:base.height*zoomLevel
+ });
+
+ $('pageInfo').textContent=n+' / '+pageCount;
+
+ history=[];
+ historyIndex=-1;
+ saveHistory();
+}
+
+function addText(){
+ if(!pdfDoc)return alert('افتح ملف PDF أولاً');
+ const text=new fabric.IText('اكتب النص هنا',{
+  left:100,top:100,width:300,
+  fontFamily:'Arial',fontSize:24,
+  fill:$('color').value,
+  editable:true,
+  textAlign:'right',
+  padding:5
+ });
+ canvas.add(text);
+ canvas.setActiveObject(text);
+ canvas.renderAll();
+ saveHistory();
+}
+
+function addRect(){
+ if(!pdfDoc)return;
+ const obj=new fabric.Rect({
+  left:100,top:100,width:150,height:100,
+  fill:'rgba(40,120,232,0.2)',
+  stroke:$('color').value,strokeWidth:3
+ });
+ canvas.add(obj);
+ canvas.setActiveObject(obj);
+ saveHistory();
+}
+
+function addCircle(){
+ if(!pdfDoc)return;
+ const obj=new fabric.Circle({
+  left:100,top:100,radius:50,
+  fill:'rgba(40,120,232,0.2)',
+  stroke:$('color').value,strokeWidth:3
+ });
+ canvas.add(obj);
+ canvas.setActiveObject(obj);
+ saveHistory();
+}
+
+function addTriangle(){
+ if(!pdfDoc)return;
+ const obj=new fabric.Triangle({
+  left:100,top:100,width:100,height:100,
+  fill:$('color').value
+ });
+ canvas.add(obj);
+ canvas.setActiveObject(obj);
+ saveHistory();
+}
+
+function addLine(){
+ if(!pdfDoc)return;
+ const obj=new fabric.Line([50,50,200,50],{
+  left:100,top:100,
+  stroke:$('color').value,strokeWidth:4
+ });
+ canvas.add(obj);
+ canvas.setActiveObject(obj);
+ saveHistory();
+}
+
+$('imageFile').addEventListener('change',e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  fabric.Image.fromURL(reader.result,img=>{
+   img.scaleToWidth(Math.min(300,canvas.getWidth()/2));
+   img.set({left:100,top:100});
+   canvas.add(img);
+   canvas.setActiveObject(img);
+   canvas.renderAll();
+   saveHistory();
+  });
+ };
+ reader.readAsDataURL(file);
+ e.target.value='';
+});
+
+function formatText(property,value){
+ const obj=canvas.getActiveObject();
+ if(!obj)return alert('حدد نصاً أولاً');
+ if(!['i-text','textbox','text'].includes(obj.type)){
+  return alert('هذه الخاصية خاصة بالنصوص');
+ }
+ obj.set(property,value);
+ canvas.renderAll();
+ savePageState();
+ saveHistory();
+}
+
+function toggleItalic(){
+ const o=canvas.getActiveObject();
+ if(!o || !o.fontStyle)return alert('حدد نصاً أولاً');
+ formatText('fontStyle',o.fontStyle==='italic'?'normal':'italic');
+}
+function toggleUnderline(){
+ const o=canvas.getActiveObject();
+ if(!o || !o.type.includes('text'))return alert('حدد نصاً أولاً');
+ formatText('underline',!o.underline);
+}
+function changeColor(color){
+ const o=canvas.getActiveObject();
+ if(!o)return;
+ o.set(o.type.includes('text')?'fill':'stroke',color);
+ canvas.renderAll();
+ savePageState();
+ saveHistory();
+}
+function deleteObject(){
+ const o=canvas.getActiveObject();
+ if(!o)return;
+ canvas.remove(o);
+ canvas.discardActiveObject();
+ canvas.renderAll();
+ savePageState();
+ saveHistory();
+}
+function bringFront(){
+ const o=canvas.getActiveObject();
+ if(o){canvas.bringToFront(o);canvas.renderAll();saveHistory()}
+}
+function sendBack(){
+ const o=canvas.getActiveObject();
+ if(o){canvas.sendToBack(o);canvas.renderAll();saveHistory()}
+}
+
+// تصدير جميع الصفحات مع عناصر التحرير
+async function exportPDF(){
+ if(!pdfDoc)return alert('افتح ملف PDF أولاً');
+
+ try{
+  savePageState();
+  status('جارٍ تجهيز ملف PDF...');
+
+  const output=await PDFLib.PDFDocument.create();
+
+  for(let n=1;n<=pageCount;n++){
+   status('معالجة الصفحة '+n+' من '+pageCount);
+
+   const base=await renderBase(n);
+   const temp=new fabric.StaticCanvas(null,{
+    width:base.width,height:base.height
+   });
+
+   await new Promise(resolve=>{
+    fabric.Image.fromURL(base.data,img=>{
+     temp.setBackgroundImage(img,()=>{
+      temp.renderAll();resolve();
+     },{
+      scaleX:base.width/img.width,
+      scaleY:base.height/img.height
+     });
+    });
+   });
+
+   const objects=pageStates[n]||[];
+   if(objects.length){
+    await new Promise(resolve=>{
+     fabric.util.enlivenObjects(objects,loaded=>{
+      loaded.forEach(o=>temp.add(o));
+      temp.renderAll();
+      resolve();
+     });
+    });
+   }
+
+   const png=await output.embedPng(temp.toDataURL({
+    format:'png',multiplier:1
+   }));
+   const originalPage=await pdfDoc.getPage(n);
+   const size=originalPage.getViewport({scale:1});
+   const outPage=output.addPage([size.width,size.height]);
+
+   outPage.drawImage(png,{
+    x:0,y:0,width:size.width,height:size.height
+   });
+
+   temp.dispose();
+  }
+
+  const bytes=await output.save();
+  const blob=new Blob([bytes],{type:'application/pdf'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='PDF-Edited.pdf';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  status('تم تصدير الملف بنجاح');
+
+ }catch(e){
+  console.error(e);
+  status('حدث خطأ أثناء التصدير');
+  alert('تعذر تصدير الملف. حاول مرة أخرى.');
+ }
+}
+</script>
+</body>
+</html>
